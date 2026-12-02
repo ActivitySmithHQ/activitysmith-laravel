@@ -1,0 +1,77 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "0 6 * * 1"
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    name: Laravel ${{ matrix.laravel }}, PHP ${{ matrix.php }}
+
+    strategy:
+      fail-fast: false
+      matrix:
+        laravel: ["12", "13"]
+        php: ["8.2", "8.3", "8.4", "8.5"]
+        exclude:
+          - laravel: "13"
+            php: "8.2"
+        include:
+          - laravel: "13"
+            php: "8.6"
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+
+      - name: Install dependencies
+        run: composer update --no-interaction --prefer-dist --with "laravel/framework:^${{ matrix.laravel }}.0"
+
+      - name: Run tests
+        run: composer test
+
+  lowest:
+    runs-on: ubuntu-latest
+    name: Oldest dependencies
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.2"
+          coverage: none
+
+      - name: Install dependencies
+        run: composer update --no-interaction --prefer-dist --prefer-lowest --prefer-stable
+
+      - name: Run tests
+        run: composer test
+
+  lint:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          coverage: none
+
+      - name: Install dependencies
+        run: composer update --no-interaction --prefer-dist
+
+      - name: Validate composer.json
+        run: composer validate --strict
+
+      - name: Check formatting
+        run: composer lint

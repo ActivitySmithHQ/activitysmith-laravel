@@ -1,0 +1,171 @@
+<?php
+
+namespace ActivitySmith\Laravel\Tests;
+
+use ActivitySmith\Laravel\LiveActivityChannel;
+use ActivitySmith\Laravel\LiveActivityMessage;
+use ActivitySmith\Laravel\PushNotificationMessage;
+use ActivitySmith\Laravel\Recipients;
+use ActivitySmith\LiveActivities;
+use ActivitySmith\LiveActivityContentState;
+use ActivitySmith\Notifications;
+use Composer\InstalledVersions;
+use Illuminate\Http\Client\Request;
+use Illuminate\Notifications\Events\NotificationSent;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Notification;
+use PHPUnit\Framework\Attributes\DataProvider;
+use ReflectionMethod;
+use ReflectionParameter;
+use UnexpectedValueException;
+
+class ChannelsTest extends TestCase
+{
+    public function test_push_notifications_reach_the_api(): void
+    {
+        $this->fakeApi();
+        Event::fake([NotificationSent::class]);
+
+        Team::everyone()->notifyNow(new SubscriptionStarted);
+
+        $version = ltrim(InstalledVersions::getPrettyVersion('activitysmith/laravel'), 'v');
+        Http::assertSentCount(1);
+        Http::assertSent(fn (Request $request) => $request->url() === 'https://activitysmith.com/api/push-notification'
+            && $request->method() === 'POST'
+            && $request->header('Authorization') === ['Bearer test_key']
+            && $request->header('X-ActivitySmith-SDK') === ['laravelphp-v'.$version]
+            && $request->header('Content-Type') === ['application/json']
+            && str_starts_with($request->header('User-Agent')[0], 'activitysmith-php/')
+            && $request->data() === [
+                'title' => 'New subscription 💸',
+                'metadata' => ['amount' => 29, 'growth' => 0.18, 'trial' => false],
+                'interruption_level' => 'time-sensitive',
+                'target' => ['channels' => ['from-message']],
+            ]);
+        Event::assertDispatched(
+            NotificationSent::class,
+            fn (NotificationSent $event) => $event->response->getNotificationId() === 'ntf_1',
+        );
+    }
+
+    public function test_queued_notifications_reach_the_api(): void
+    {
+        $this->fakeApi();
+
+        Notification::route('activitysmith', Recipients::channels('sales', 'founders'))->notify(new SubscriptionStarted(30));
+
+        Http::assertSent(fn (Request $request) => $request['metadata']['amount'] === 30
+            && $request['target'] === ['channels' => ['sales', 'founders']]);
+    }
+
+    public static function nobody(): array
+    {
+        return ['null' => [null], 'no channels' => [Recipients::channels()]];
+    }
+
+    #[DataProvider('nobody')]
+    public function test_a_route_can_skip_the_notification(?Recipients $recipients): void
+    {
+        Http::fake();
+        config(['activitysmith.api_key' => null]);
+
+        (new Team($recipients))->notifyNow(new SubscriptionStarted);
+        (new Team($recipients))->notifyNow(new BackupRan(done: false));
+
+        Http::assertNothingSent();
+    }
+
+    public function test_other_routes_are_refused(): void
+    {
+        $this->expectException(UnexpectedValueException::class);
+        $this->expectExceptionMessage('Recipients::everyone()');
+
+        (new Team('sales'))->notifyNow(new SubscriptionStarted);
+    }
+
+    public function test_live_activities_stream_and_end(): void
+    {
+        $this->fakeApi();
+
+        (new Team(Recipients::channels('ops')))->notifyNow(new BackupRan(done: false));
+        (new Team(Recipients::channels('ops')))->notifyNow(new BackupRan(done: true));
+
+        $requests = Http::recorded()->map(fn (array $pair) => $pair[0]);
+        $this->assertCount(2, $requests);
+        $this->assertSame('PUT', $requests[0]->method());
+        $this->assertSame('https://activitysmith.com/api/live-activity/stream/backup', $requests[0]->url());
+        $this->assertEquals([
+            'content_state' => ['title' => 'Backup', 'type' => 'progress', 'percentage' => 62.5],
+            'tags' => [],
+            'sound' => 'glitch',
+            'target' => ['channels' => ['ops']],
+        ], $requests[0]->data());
+        $this->assertSame('DELETE', $requests[1]->method());
+        $this->assertSame('https://activitysmith.com/api/live-activity/stream/backup', $requests[1]->url());
+        $this->assertSame('', $requests[1]->body());
+    }
+
+    public function test_a_live_activity_can_end_in_a_final_state(): void
+    {
+        $this->fakeApi();
+        $notification = new class extends \Illuminate\Notifications\Notification
+        {
+            public function via(): array
+            {
+                return [LiveActivityChannel::class];
+            }
+
+            public function toLiveActivity(): LiveActivityMessage
+            {
+                return LiveActivityMessage::end('backup', LiveActivityContentState::make(
+                    title: 'Backup', type: 'progress', percentage: 100, autoDismissSeconds: 30,
+                ));
+            }
+        };
+
+        Team::everyone()->notifyNow($notification);
+
+        Http::assertSent(fn (Request $request) => $request->method() === 'DELETE' && $request->data() === [
+            'content_state' => ['title' => 'Backup', 'type' => 'progress', 'percentage' => 100, 'auto_dismiss_seconds' => 30],
+        ]);
+    }
+
+    public function test_fakes_show_the_built_message(): void
+    {
+        Notification::fake();
+        $team = Team::everyone();
+
+        $team->notify(new SubscriptionStarted);
+
+        Notification::assertSentTo(
+            $team,
+            fn (SubscriptionStarted $notification) => $notification->toPushNotification($team)->title === 'New subscription 💸',
+        );
+    }
+
+    /**
+     * Fails when the SDK gets an option that the messages don't have yet.
+     */
+    public function test_messages_take_every_option_of_the_sdk(): void
+    {
+        $names = fn (string $class, string $method) => array_map(
+            fn (ReflectionParameter $parameter) => $parameter->name,
+            (new ReflectionMethod($class, $method))->getParameters(),
+        );
+        $contentState = [...$names(LiveActivityContentState::class, 'make'), 'request', 'target'];
+
+        $pairs = [
+            [PushNotificationMessage::class, '__construct', $names(Notifications::class, 'send')],
+            [LiveActivityMessage::class, 'stream', $names(LiveActivities::class, 'stream')],
+            [LiveActivityMessage::class, 'end', $names(LiveActivities::class, 'endStream')],
+        ];
+
+        foreach ($pairs as [$class, $method, $options]) {
+            $ours = $names($class, $method);
+            $theirs = array_diff($options, $method === '__construct' ? ['request', 'target'] : $contentState);
+            $this->assertSame([], array_values(array_diff($theirs, $ours)), "{$class}::{$method}() misses options");
+            $this->assertSame([], array_values(array_diff($ours, $options, ['contentState'])), "{$class}::{$method}() has extra options");
+        }
+    }
+}
