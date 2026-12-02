@@ -6,6 +6,8 @@ Send Push Notifications and Live Activities to your iPhone from [Laravel](https:
 
 ActivitySmith sends to the devices paired to your own ActivitySmith account, so use it to tell you and your team what happens in your application. It doesn't reach your application's users.
 
+Building with Laravel Rust? Use the [Laravel Rust SDK](https://activitysmith.com/docs/sdks/laravel-rust) instead.
+
 ![Push Notification example for a new subscription event](https://cdn.activitysmith.com/features/new-subscription-push-notification.png)
 
 ## Installation
@@ -28,6 +30,7 @@ Laravel registers the service provider for you.
 
 1. Return `PushNotificationChannel::class` from the `via` method of a notification.
 2. Add a `toPushNotification` method that returns a `PushNotificationMessage`. It takes the same arguments as [`notifications->send()`](https://activitysmith.com/docs/sdks/php#push-notifications) in the PHP SDK.
+3. Send the notification, and say who receives it.
 
 ```php
 namespace App\Notifications;
@@ -68,7 +71,7 @@ class SubscriptionStarted extends Notification implements ShouldQueue
 }
 ```
 
-3. Say who receives it, and send it. `Recipients::everyone()` sends to every device in your ActivitySmith account:
+`Recipients::everyone()` sends to every device in your ActivitySmith account:
 
 ```php
 use ActivitySmith\Laravel\Recipients;
