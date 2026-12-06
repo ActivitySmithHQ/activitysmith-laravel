@@ -21,11 +21,16 @@ class LiveActivityChannel
 
         /** @var LiveActivityMessage $message */
         $message = $notification->toLiveActivity($notifiable);
-        $arguments = Arr::except(get_object_vars($message), ['ends', 'channels']);
+        // Ending takes no relevance score.
+        $arguments = Arr::except(get_object_vars($message), ['ends', 'channels', 'relevanceScore']);
         $liveActivities = app(ActivitySmith::class)->liveActivities;
 
         return $message->ends
             ? $liveActivities->endStream(...$arguments)
-            : $liveActivities->stream(...$arguments, channels: $recipients->channels ?? $message->channels);
+            : $liveActivities->stream(
+                ...$arguments,
+                channels: $recipients->channels ?? $message->channels,
+                relevanceScore: $message->relevanceScore,
+            );
     }
 }
