@@ -59,7 +59,7 @@ class ReadmeTest extends TestCase
         Notification::route('activitysmith', Recipients::everyone())->notify(new BackupStepFinished(step: 2));
         $this->assertSent('live-activity/stream/nightly-backup', ['content_state' => [
             'title' => 'Nightly Backup', 'type' => 'segmented_progress', 'number_of_steps' => 3, 'current_step' => 2,
-        ]]);
+        ], 'relevance_score' => 90]);
 
         // The schedule.
         eval($examples[5]);
