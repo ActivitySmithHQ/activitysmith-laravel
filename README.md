@@ -179,6 +179,7 @@ class BackupStepFinished extends Notification
                 numberOfSteps: 3,
                 currentStep: $this->step,
             ),
+            relevanceScore: 90,
         );
     }
 }
@@ -189,19 +190,6 @@ Return `LiveActivityMessage::end('nightly-backup')` to end it.
 Queue workers can run jobs out of order. When updates follow each other quickly, leave out `ShouldQueue`, as in this example.
 
 When several Live Activities run at once, `relevanceScore` chooses which one shows first in the Dynamic Island and on the Lock Screen. Send a number from 0 to 100. Higher numbers show first. The score changes only the order.
-
-```php
-return LiveActivityMessage::stream(
-    'nightly-backup',
-    contentState: LiveActivityContentState::make(
-        title: 'Nightly Backup',
-        type: 'segmented_progress',
-        numberOfSteps: 3,
-        currentStep: $this->step,
-    ),
-    relevanceScore: 90,
-);
-```
 
 ## Lock Screen Widgets
 
