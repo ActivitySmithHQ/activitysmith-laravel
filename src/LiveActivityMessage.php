@@ -19,6 +19,7 @@ final readonly class LiveActivityMessage
         public ?array $tags = null,
         public ?array $metadata = null,
         public ?string $sound = null,
+        public int|float|null $relevanceScore = null,
     ) {}
 
     /**
@@ -31,6 +32,7 @@ final readonly class LiveActivityMessage
      * @param  list<string>|string|null  $channels
      * @param  list<string>|null  $tags
      * @param  array<string, string|int|float|bool>|null  $metadata
+     * @param  int|float|null  $relevanceScore  0 to 100. The highest score shows first in the Dynamic Island and on the Lock Screen.
      */
     public static function stream(
         string $streamKey,
@@ -42,8 +44,9 @@ final readonly class LiveActivityMessage
         ?array $tags = null,
         ?array $metadata = null,
         ?string $sound = null,
+        int|float|null $relevanceScore = null,
     ): self {
-        return new self($streamKey, false, $contentState, $action, $secondaryAction, $alert, $channels, $tags, $metadata, $sound);
+        return new self($streamKey, false, $contentState, $action, $secondaryAction, $alert, $channels, $tags, $metadata, $sound, $relevanceScore);
     }
 
     /**

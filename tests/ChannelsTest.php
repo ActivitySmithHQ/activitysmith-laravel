@@ -99,6 +99,7 @@ class ChannelsTest extends TestCase
             'content_state' => ['title' => 'Backup', 'type' => 'progress', 'percentage' => 62.5],
             'tags' => [],
             'sound' => 'glitch',
+            'relevance_score' => 80,
             'target' => ['channels' => ['ops']],
         ], $requests[0]->data());
         $this->assertSame('DELETE', $requests[1]->method());

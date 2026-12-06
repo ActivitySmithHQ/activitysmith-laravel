@@ -25,6 +25,7 @@ class BackupRan extends Notification
                 LiveActivityContentState::make(title: 'Backup', type: 'progress', percentage: 62.5),
                 tags: [],
                 sound: 'glitch',
+                relevanceScore: 80,
             );
     }
 }

@@ -22,7 +22,7 @@
     "require": {
         "php": "^8.2",
         "composer-runtime-api": "^2.2",
-        "activitysmith/activitysmith": "^1.17.1",
+        "activitysmith/activitysmith": "^1.18.0",
         "guzzlehttp/guzzle": "^7.8.2 || ^8.0",
         "illuminate/contracts": "^12.0 || ^13.0",
         "illuminate/http": "^12.0 || ^13.0",
