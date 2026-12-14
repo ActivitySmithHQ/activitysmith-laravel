@@ -114,7 +114,7 @@ With `$tries`, the queue tries again after a rate limit or an outage. It doesn't
 
 ![Progress Live Activity showing percentage completion](https://cdn.activitysmith.com/features/progress-live-activity.png)
 
-Live Activities stay on the Lock Screen and change as the work moves on. Inject the client to update one from a controller, a command, or a job. The first call with a stream key starts it, and later calls update it:
+Live Activities stay on the Lock Screen and change as the work moves on. Inject the client to update one from a controller, a command, or a job. The first call with a key starts it, and later calls update it:
 
 ```php
 namespace App\Jobs;
