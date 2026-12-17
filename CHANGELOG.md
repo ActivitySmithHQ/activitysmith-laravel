@@ -1,3 +1,7 @@
+## 1.1.0
+
+Adds scheduling. Pass `sendAt` or `sendInSeconds` to `PushNotificationMessage`, `LiveActivityMessage::stream()`, or `LiveActivityMessage::end()` to send it later, up to 30 days ahead.
+
 ## 1.0.0
 
 Adds `relevanceScore` to Live Activity stream messages, so the Live Activity with the highest score shows first in the Dynamic Island and on the Lock Screen.

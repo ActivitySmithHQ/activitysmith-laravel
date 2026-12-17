@@ -4,6 +4,7 @@ namespace ActivitySmith\Laravel\Tests;
 
 use ActivitySmith\Laravel\LiveActivityChannel;
 use ActivitySmith\Laravel\LiveActivityMessage;
+use ActivitySmith\Laravel\PushNotificationChannel;
 use ActivitySmith\Laravel\PushNotificationMessage;
 use ActivitySmith\Laravel\Recipients;
 use ActivitySmith\LiveActivities;
@@ -57,6 +58,53 @@ class ChannelsTest extends TestCase
 
         Http::assertSent(fn (Request $request) => $request['metadata']['amount'] === 30
             && $request['target'] === ['channels' => ['sales', 'founders']]);
+    }
+
+    public function test_messages_can_be_scheduled(): void
+    {
+        Http::fake(fn (Request $request) => Http::response([
+            'success' => true,
+            'scheduled' => true,
+            'schedule_id' => 'sch_1',
+            'kind' => str_contains($request->url(), 'stream') ? 'live_activity_stream_end' : 'push_notification',
+            'status' => 'scheduled',
+            'status_reason' => null,
+            'send_at' => '2027-01-05T09:00:00.000Z',
+            'stream_key' => str_contains($request->url(), 'stream') ? 'backup' : null,
+            'request' => [],
+            'result' => null,
+            'created_at' => self::TIME,
+            'finished_at' => null,
+            'message' => 'Scheduled.',
+        ], 202));
+
+        $push = (new PushNotificationChannel)->send(
+            Team::everyone(),
+            new class extends \Illuminate\Notifications\Notification
+            {
+                public function toPushNotification(object $notifiable): PushNotificationMessage
+                {
+                    return new PushNotificationMessage(title: 'Standup in 5 minutes', sendInSeconds: 300);
+                }
+            },
+        );
+        $end = (new LiveActivityChannel)->send(
+            Team::everyone(),
+            new class extends \Illuminate\Notifications\Notification
+            {
+                public function toLiveActivity(object $notifiable): LiveActivityMessage
+                {
+                    return LiveActivityMessage::end('backup', sendAt: new \DateTimeImmutable('2027-01-05T10:00:00+01:00'));
+                }
+            },
+        );
+
+        $this->assertSame('sch_1', $push->getScheduleId());
+        $this->assertSame('sch_1', $end->getScheduleId());
+        Http::assertSent(fn (Request $request) => $request->url() === 'https://activitysmith.com/api/push-notification'
+            && $request['send_in_seconds'] === 300 && ! isset($request['send_at']));
+        Http::assertSent(fn (Request $request) => $request->method() === 'DELETE'
+            && $request['send_at'] === '2027-01-05T09:00:00.000Z' && ! isset($request['send_in_seconds']));
     }
 
     public static function nobody(): array

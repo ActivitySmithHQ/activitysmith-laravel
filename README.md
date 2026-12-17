@@ -191,6 +191,38 @@ Queue workers can run jobs out of order. When updates follow each other quickly,
 
 When several Live Activities run at once, `relevanceScore` chooses which one shows first in the Dynamic Island and on the Lock Screen. Send a number from 0 to 100. Higher numbers show first. The score changes only the order.
 
+## Scheduling
+
+Add `sendAt` or `sendInSeconds` to a message to send it later, up to 30 days ahead. ActivitySmith keeps the message and sends it at that time, so no queue worker has to wait for it. See [Scheduling](https://activitysmith.com/docs/scheduling) for how scheduled sends work.
+
+```php
+namespace App\Notifications;
+
+use ActivitySmith\Laravel\PushNotificationChannel;
+use ActivitySmith\Laravel\PushNotificationMessage;
+use Illuminate\Notifications\Notification;
+
+class CheckCanaryDeploy extends Notification
+{
+    public function via(object $notifiable): array
+    {
+        return [PushNotificationChannel::class];
+    }
+
+    public function toPushNotification(object $notifiable): PushNotificationMessage
+    {
+        return new PushNotificationMessage(
+            title: 'Check the canary deploy',
+            sendAt: now()->addHour(),
+        );
+    }
+}
+```
+
+`sendAt` takes a date, such as `now()->addHour()`, or an ISO 8601 string with a time zone. `LiveActivityMessage::stream()` and `LiveActivityMessage::end()` take the same two arguments. For example, `LiveActivityMessage::end('standup-timer', sendInSeconds: 960)` ends a Live Activity in 16 minutes.
+
+To list or cancel scheduled sends, use [`scheduled`](https://activitysmith.com/docs/sdks/php#scheduling) on the injected client.
+
 ## Lock Screen Widgets
 
 ![Lock screen widgets](https://cdn.activitysmith.com/features/lock-screen-widgets.png)

@@ -4,14 +4,16 @@ namespace ActivitySmith\Laravel;
 
 use ActivitySmith\ActivitySmith;
 use ActivitySmith\Generated\Model\PushNotificationResponse;
+use ActivitySmith\Generated\Model\ScheduledSendAcceptedResponse;
 use Illuminate\Notifications\Notification;
 
 /**
- * Sends the message that a notification returns from `toPushNotification()`.
+ * Sends the message that a notification returns from `toPushNotification()`. With `sendAt` or
+ * `sendInSeconds` it is scheduled, and the result is the scheduled send.
  */
 class PushNotificationChannel
 {
-    public function send(mixed $notifiable, Notification $notification): ?PushNotificationResponse
+    public function send(mixed $notifiable, Notification $notification): PushNotificationResponse|ScheduledSendAcceptedResponse|null
     {
         $recipients = Recipients::of($notifiable, $notification);
 
