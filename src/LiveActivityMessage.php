@@ -20,6 +20,8 @@ final readonly class LiveActivityMessage
         public ?array $metadata = null,
         public ?string $sound = null,
         public int|float|null $relevanceScore = null,
+        public string|\DateTimeInterface|null $sendAt = null,
+        public ?int $sendInSeconds = null,
     ) {}
 
     /**
@@ -33,6 +35,8 @@ final readonly class LiveActivityMessage
      * @param  list<string>|null  $tags
      * @param  array<string, string|int|float|bool>|null  $metadata
      * @param  int|float|null  $relevanceScore  0 to 100. The highest score shows first in the Dynamic Island and on the Lock Screen.
+     * @param  string|\DateTimeInterface|null  $sendAt  Send this update at this time, up to 30 days ahead, instead of now.
+     * @param  int|null  $sendInSeconds  Send this update this many seconds from now, up to 2592000 (30 days).
      */
     public static function stream(
         string $streamKey,
@@ -45,8 +49,10 @@ final readonly class LiveActivityMessage
         ?array $metadata = null,
         ?string $sound = null,
         int|float|null $relevanceScore = null,
+        string|\DateTimeInterface|null $sendAt = null,
+        ?int $sendInSeconds = null,
     ): self {
-        return new self($streamKey, false, $contentState, $action, $secondaryAction, $alert, $channels, $tags, $metadata, $sound, $relevanceScore);
+        return new self($streamKey, false, $contentState, $action, $secondaryAction, $alert, $channels, $tags, $metadata, $sound, $relevanceScore, $sendAt, $sendInSeconds);
     }
 
     /**
@@ -58,6 +64,8 @@ final readonly class LiveActivityMessage
      * @param  array<string, mixed>|null  $alert
      * @param  list<string>|null  $tags
      * @param  array<string, string|int|float|bool>|null  $metadata
+     * @param  string|\DateTimeInterface|null  $sendAt  End it at this time, up to 30 days ahead, instead of now.
+     * @param  int|null  $sendInSeconds  End it this many seconds from now, up to 2592000 (30 days).
      */
     public static function end(
         string $streamKey,
@@ -68,7 +76,9 @@ final readonly class LiveActivityMessage
         ?array $tags = null,
         ?array $metadata = null,
         ?string $sound = null,
+        string|\DateTimeInterface|null $sendAt = null,
+        ?int $sendInSeconds = null,
     ): self {
-        return new self($streamKey, true, $contentState, $action, $secondaryAction, $alert, null, $tags, $metadata, $sound);
+        return new self($streamKey, true, $contentState, $action, $secondaryAction, $alert, null, $tags, $metadata, $sound, null, $sendAt, $sendInSeconds);
     }
 }
