@@ -14,6 +14,7 @@ final readonly class PushNotificationMessage
      * @param  array<string, string|int|float|bool>|null  $metadata
      * @param  string|\DateTimeInterface|null  $sendAt  Send it at this time, up to 30 days ahead, instead of now.
      * @param  int|null  $sendInSeconds  Send it this many seconds from now, up to 2592000 (30 days).
+     * @param  list<string>|string|null  $users  Team member emails. Only their devices get it. Use either `channels` or `users`, not both.
      */
     public function __construct(
         public string $title,
@@ -30,5 +31,6 @@ final readonly class PushNotificationMessage
         public ?string $sound = null,
         public string|\DateTimeInterface|null $sendAt = null,
         public ?int $sendInSeconds = null,
+        public array|string|null $users = null,
     ) {}
 }

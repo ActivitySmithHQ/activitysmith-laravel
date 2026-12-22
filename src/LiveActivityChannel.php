@@ -5,9 +5,11 @@ namespace ActivitySmith\Laravel;
 use ActivitySmith\ActivitySmith;
 use Illuminate\Notifications\Notification;
 use Illuminate\Support\Arr;
+use UnexpectedValueException;
 
 /**
- * Streams the message that a notification returns from `toLiveActivity()`.
+ * Streams the message that a notification returns from `toLiveActivity()`. Live Activities go to the
+ * whole account or to Channels, never to team members.
  */
 class LiveActivityChannel
 {
@@ -17,6 +19,12 @@ class LiveActivityChannel
 
         if ($recipients === null) {
             return null;
+        }
+
+        if ($recipients->users !== null) {
+            throw new UnexpectedValueException(
+                'Live Activities cannot go to team members. Route this notification to Recipients::everyone() or Recipients::channels(...) instead of Recipients::users(...).'
+            );
         }
 
         /** @var LiveActivityMessage $message */

@@ -1,3 +1,7 @@
+## 1.2.0
+
+Adds team member targeting. Route a notifiable to `Recipients::users(...)`, or set `users` on a `PushNotificationMessage`, to send a Push Notification only to those team members. Live Activities still go to the whole account or to Channels. Requires `activitysmith/activitysmith` 1.20.0.
+
 ## 1.1.0
 
 Adds scheduling. Pass `sendAt` or `sendInSeconds` to `PushNotificationMessage`, `LiveActivityMessage::stream()`, or `LiveActivityMessage::end()` to send it later, up to 30 days ahead.

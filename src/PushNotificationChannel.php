@@ -10,6 +10,9 @@ use Illuminate\Notifications\Notification;
 /**
  * Sends the message that a notification returns from `toPushNotification()`. With `sendAt` or
  * `sendInSeconds` it is scheduled, and the result is the scheduled send.
+ *
+ * A route with `Recipients::channels(...)` or `Recipients::users(...)` replaces the Channels and team
+ * members of the message. With `Recipients::everyone()`, those of the message apply.
  */
 class PushNotificationChannel
 {
@@ -24,9 +27,13 @@ class PushNotificationChannel
         /** @var PushNotificationMessage $message */
         $message = $notification->toPushNotification($notifiable);
 
+        // A route with Channels or team members replaces both of the message's.
+        $audience = $recipients->isEveryone() ? $message : $recipients;
+
         return app(ActivitySmith::class)->notifications->send(...[
             ...get_object_vars($message),
-            'channels' => $recipients->channels ?? $message->channels,
+            'channels' => $audience->channels,
+            'users' => $audience->users,
         ]);
     }
 }
