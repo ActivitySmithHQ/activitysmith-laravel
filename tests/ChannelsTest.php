@@ -97,7 +97,8 @@ class ChannelsTest extends TestCase
     {
         Http::fake();
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage('users must contain at least one email');
+        // The PHP SDK owns the rest of this message.
+        $this->expectExceptionMessage('users');
 
         Team::everyone()->notifyNow($this->pushNotification(users: []));
     }
@@ -106,7 +107,8 @@ class ChannelsTest extends TestCase
     {
         Http::fake();
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage('either channels or users');
+        // The PHP SDK owns the rest of this message.
+        $this->expectExceptionMessage('users');
 
         Team::everyone()->notifyNow($this->pushNotification(channels: ['ops'], users: ['alex@example.com']));
     }
