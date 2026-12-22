@@ -84,6 +84,8 @@ Notification::route('activitysmith', Recipients::everyone())
 
 `Recipients::channels('sales', 'customer-success')` sends to some of your [Channels](https://activitysmith.com/docs/sdks/php#channels) instead.
 
+`Recipients::users('maria@example.com')` sends only to those [team members](https://activitysmith.com/docs/team#send-to-one-team-member), by the email each one signs in with. It works for Push Notifications only, so a Live Activity refuses it.
+
 To notify a model, add a `routeNotificationForActivitySmith` method to it. Return `null` to send nothing:
 
 ```php

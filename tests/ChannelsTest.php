@@ -16,6 +16,7 @@ use Illuminate\Notifications\Events\NotificationSent;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
+use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use ReflectionMethod;
 use ReflectionParameter;
@@ -58,6 +59,70 @@ class ChannelsTest extends TestCase
 
         Http::assertSent(fn (Request $request) => $request['metadata']['amount'] === 30
             && $request['target'] === ['channels' => ['sales', 'founders']]);
+    }
+
+    public function test_a_route_can_send_to_team_members(): void
+    {
+        $this->fakeApi();
+
+        Notification::route('activitysmith', Recipients::users('alex@example.com', 'sam@example.com'))
+            ->notify(new SubscriptionStarted);
+
+        // The route replaces the Channels of the message.
+        Http::assertSent(fn (Request $request) => $request['target'] === ['users' => ['alex@example.com', 'sam@example.com']]);
+    }
+
+    public function test_a_message_can_send_to_team_members(): void
+    {
+        $this->fakeApi();
+
+        Team::everyone()->notifyNow($this->pushNotification(users: ['alex@example.com']));
+        (new Team(Recipients::channels('ops')))->notifyNow($this->pushNotification(users: ['alex@example.com']));
+
+        $requests = Http::recorded()->map(fn (array $pair) => $pair[0]);
+        $this->assertSame(['users' => ['alex@example.com']], $requests[0]['target']);
+        // The route replaces the team members of the message.
+        $this->assertSame(['channels' => ['ops']], $requests[1]['target']);
+    }
+
+    public function test_team_members_need_an_email(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('at least one team member email');
+
+        Recipients::users();
+    }
+
+    public function test_a_message_cannot_send_to_no_team_members(): void
+    {
+        Http::fake();
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('users must contain at least one email');
+
+        Team::everyone()->notifyNow($this->pushNotification(users: []));
+    }
+
+    public function test_a_message_cannot_send_to_channels_and_team_members(): void
+    {
+        Http::fake();
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('either channels or users');
+
+        Team::everyone()->notifyNow($this->pushNotification(channels: ['ops'], users: ['alex@example.com']));
+    }
+
+    public function test_live_activities_refuse_team_members(): void
+    {
+        Http::fake();
+
+        try {
+            (new Team(Recipients::users('alex@example.com')))->notifyNow(new BackupRan(done: false));
+            $this->fail('The Live Activity was sent to team members.');
+        } catch (UnexpectedValueException $exception) {
+            $this->assertStringContainsString('Recipients::channels(...)', $exception->getMessage());
+        }
+
+        Http::assertNothingSent();
     }
 
     public function test_messages_can_be_scheduled(): void
@@ -216,5 +281,23 @@ class ChannelsTest extends TestCase
             $this->assertSame([], array_values(array_diff($theirs, $ours)), "{$class}::{$method}() misses options");
             $this->assertSame([], array_values(array_diff($ours, $options, ['contentState'])), "{$class}::{$method}() has extra options");
         }
+    }
+
+    private function pushNotification(mixed ...$options): \Illuminate\Notifications\Notification
+    {
+        return new class($options) extends \Illuminate\Notifications\Notification
+        {
+            public function __construct(private array $options) {}
+
+            public function via(): array
+            {
+                return [PushNotificationChannel::class];
+            }
+
+            public function toPushNotification(): PushNotificationMessage
+            {
+                return new PushNotificationMessage(...['title' => 'Deploy finished', ...$this->options]);
+            }
+        };
     }
 }
