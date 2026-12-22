@@ -97,7 +97,7 @@ class ChannelsTest extends TestCase
     {
         Http::fake();
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage('at least one team member email');
+        $this->expectExceptionMessage('users must contain at least one email');
 
         Team::everyone()->notifyNow($this->pushNotification(users: []));
     }
